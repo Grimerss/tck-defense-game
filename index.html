@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#11161d" />
+  <title>Оборона двора: Гриша, Валера и Богдан против ТЦК</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="top-bar">
+      <div class="hud-group">
+        <div class="pill wave-pill">
+          <span class="label">ВОЛНА</span>
+          <strong id="hud-wave">1 / 4</strong>
+        </div>
+        <div class="pill enemy-pill">
+          <span class="label">ТЦК</span>
+          <strong id="hud-enemies">0</strong>
+        </div>
+        <div class="pill spawn-pill" id="hud-spawn-wrap">
+          <span class="label">ГРУППА</span>
+          <strong id="hud-spawn">—</strong>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="pill score-pill">
+          <span class="label">ОТБИТО</span>
+          <strong id="hud-kills">0</strong>
+        </div>
+        <button id="btn-touch-toggle" class="icon-btn" title="Экранные кнопки для телефона">📱</button>
+        <button id="btn-sound" class="icon-btn" title="Звук (M)">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Пауза (P)">⏸</button>
+      </div>
+    </header>
+
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="1120" height="640"></canvas>
+
+      <!-- Start Overlay -->
+      <div id="overlay-start" class="overlay visible">
+        <div class="modal start-modal">
+          <div class="badge">МИНИ-ИГРА • ВЫБЕРИ ГЕРОЯ</div>
+          <h1>ДВОРОВАЯ ОБОРОНА</h1>
+          <p class="subtitle">
+            Выбери, за кого играть из троицы (остальные двое помогут сами), и отбей все волны ТЦК!
+          </p>
+
+          <div class="roster-grid" id="roster-grid">
+            <button type="button" class="roster-card ally selected" data-pick="tanker">
+              <span class="pick-badge">ВЫБРАН</span>
+              <canvas class="portrait-canvas" data-char="tanker" width="76" height="92"></canvas>
+              <div class="roster-info">
+                <h3>1. Гриша <span class="tag">Танкер</span></h3>
+                <p>Бросает гранаты по области. Основной урон и отбрасывание ТЦК.</p>
+              </div>
+            </button>
+
+            <button type="button" class="roster-card ally" data-pick="curly">
+              <span class="pick-badge">ВЫБРАТЬ</span>
+              <canvas class="portrait-canvas" data-char="curly" width="76" height="92"></canvas>
+              <div class="roster-info">
+                <h3>2. Валера <span class="tag">Курли Хаер</span></h3>
+                <p>Самый быстрый! Убегает, прыгает с уворотом и вызывает прикрытие друзей.</p>
+              </div>
+            </button>
+
+            <button type="button" class="roster-card ally" data-pick="longhair">
+              <span class="pick-badge">ВЫБРАТЬ</span>
+              <canvas class="portrait-canvas" data-char="longhair" width="76" height="92"></canvas>
+              <div class="roster-info">
+                <h3>3. Богдан <span class="tag">Лонг Хаер</span></h3>
+                <p>Мешает бетоном: льёт вязкий раствор, ставит блоки и толкает толпу.</p>
+              </div>
+            </button>
+
+            <div class="roster-card enemy bot-only">
+              <span class="pick-badge bot-badge">БОТЫ</span>
+              <canvas class="portrait-canvas" data-char="tck" width="76" height="92"></canvas>
+              <div class="roster-info">
+                <h3>4. ТЦК <span class="tag enemy-tag">Враги</span></h3>
+                <p>Только боты: спавнятся постепенно по 3–4 и упрямо гонятся с битами.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="wave-selector">
+            <span>Сколько волн отбивать:</span>
+            <div class="seg-btns">
+              <button type="button" class="seg-btn" data-waves="3">3 волны</button>
+              <button type="button" class="seg-btn active" data-waves="4">4 волны</button>
+              <button type="button" class="seg-btn" data-waves="5">5 волн</button>
+            </div>
+          </div>
+
+          <div class="controls-bar" id="start-controls-hint">
+            <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> движение</span>
+            <span><kbd>ЛКМ</kbd> / <kbd>Пробел</kbd> граната</span>
+            <span><kbd>ПКМ</kbd> / <kbd>E</kbd> бетон Богдана</span>
+            <span><kbd>Shift</kbd> рывок</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> сменить героя</span>
+          </div>
+
+          <button id="btn-start" class="primary-btn">ИГРАТЬ ЗА ГРИШУ</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay">
+        <div class="modal small-modal">
+          <h2>ПАУЗА</h2>
+          <p class="subtitle">Перекур во дворе. Можно сменить героя в меню.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn">ПРОДОЛЖИТЬ</button>
+            <button id="btn-restart-pause" class="secondary-btn">ЗАНОВО</button>
+            <button id="btn-menu-pause" class="secondary-btn">СМЕНИТЬ ГЕРОЯ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End Overlay -->
+      <div id="overlay-end" class="overlay">
+        <div class="modal small-modal">
+          <div id="end-badge" class="badge">ПОБЕДА</div>
+          <h2 id="end-title">ДВОР ОТСТОЯЛИ!</h2>
+          <p id="end-desc" class="subtitle"></p>
+          <div class="stats-grid" id="end-stats"></div>
+          <div class="modal-actions">
+            <button id="btn-restart" class="primary-btn">ИГРАТЬ СНОВА</button>
+            <button id="btn-menu" class="secondary-btn">ВЫБРАТЬ ГЕРОЯ</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile / Touch Controls Deck (auto-visible on touch screens or via 📱 button) -->
+    <section id="touch-controls" aria-label="Сенсорное управление">
+      <div class="joystick-zone" id="joystick-zone">
+        <div class="joystick-base" id="joystick-base">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+      </div>
+
+      <div class="touch-hint-mid">
+        Тапни по двору — прицелиться точно в точку
+      </div>
+
+      <div class="touch-actions">
+        <button type="button" class="touch-btn secondary-action" id="touch-secondary">
+          <span class="t-icon" id="touch-sec-icon">🧱</span>
+          <span class="t-label" id="touch-sec-label">Бетон</span>
+        </button>
+        <button type="button" class="touch-btn dash-action" id="touch-dash">
+          <span class="t-icon">⚡</span>
+          <span class="t-label">Рывок</span>
+        </button>
+        <button type="button" class="touch-btn primary-action" id="touch-primary">
+          <span class="t-icon" id="touch-pri-icon">💣</span>
+          <span class="t-label" id="touch-pri-label">Граната</span>
+        </button>
+      </div>
+    </section>
+
+    <footer id="squad-bar">
+      <button class="hero-card active" data-hero="0" id="card-0">
+        <span class="hotkey">1</span>
+        <canvas class="mini-portrait" data-char="tanker" width="48" height="58"></canvas>
+        <div class="hero-meta">
+          <div class="hero-head">
+            <strong>Гриша</strong>
+            <span class="role">Гранаты</span>
+          </div>
+          <div class="bar hp-bar"><div class="fill" id="hp-0"></div></div>
+          <div class="bar cd-bar"><div class="fill" id="cd-0"></div></div>
+        </div>
+      </button>
+
+      <button class="hero-card" data-hero="1" id="card-1">
+        <span class="hotkey">2</span>
+        <canvas class="mini-portrait" data-char="curly" width="48" height="58"></canvas>
+        <div class="hero-meta">
+          <div class="hero-head">
+            <strong>Валера</strong>
+            <span class="role protect-role">Убегает ★</span>
+          </div>
+          <div class="bar hp-bar"><div class="fill" id="hp-1"></div></div>
+          <div class="bar cd-bar"><div class="fill" id="cd-1"></div></div>
+        </div>
+      </button>
+
+      <button class="hero-card" data-hero="2" id="card-2">
+        <span class="hotkey">3</span>
+        <canvas class="mini-portrait" data-char="longhair" width="48" height="58"></canvas>
+        <div class="hero-meta">
+          <div class="hero-head">
+            <strong>Богдан</strong>
+            <span class="role">Бетон</span>
+          </div>
+          <div class="bar hp-bar"><div class="fill" id="hp-2"></div></div>
+          <div class="bar cd-bar"><div class="fill" id="cd-2"></div></div>
+        </div>
+      </button>
+
+      <div class="tip-box" id="tip-box">
+        <strong>Совет:</strong> Кликни мышкой — Гриша бросит гранату. Нажми <kbd>E</kbd> или ПКМ — Богдан зальёт бетон в точку курсора!
+      </div>
+    </footer>
+  </div>
+
+  <script src="sprites.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
